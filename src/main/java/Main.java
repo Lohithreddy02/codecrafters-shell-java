@@ -394,22 +394,26 @@ public class Main {
                 else if (command.equals("jobs")) {
                     List<BackgroundJob> jobsToDisplay = new ArrayList<>();
                     List<BackgroundJob> toRemove = new ArrayList<>();
+                    List<Boolean> isAliveList = new ArrayList<>();
                     for (BackgroundJob job : backgroundJobs) {
                         jobsToDisplay.add(job);
-                        if (!job.process.isAlive()) {
+                        boolean alive = job.process.isAlive();
+                        isAliveList.add(alive);
+                        if (!alive) {
                             toRemove.add(job);
                         }
                     }
                     int n = jobsToDisplay.size();
                     for (int i = 0; i < n; i++) {
                         BackgroundJob job = jobsToDisplay.get(i);
+                        boolean alive = isAliveList.get(i);
                         char marker = ' ';
                         if (i == n - 1) {
                             marker = '+';
                         } else if (i == n - 2) {
                             marker = '-';
                         }
-                        if (job.process.isAlive()) {
+                        if (alive) {
                             System.out.printf("[%d]%c  %-24s%s &%n", job.jobId, marker, "Running", job.command);
                         } else {
                             System.out.printf("[%d]%c  %-24s%s%n", job.jobId, marker, "Done", job.command);
