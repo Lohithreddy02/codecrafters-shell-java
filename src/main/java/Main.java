@@ -266,10 +266,22 @@ while (true) {
             }
         }
         else if (command.equals("jobs")) {
+            List<BackgroundJob> activeJobs = new ArrayList<>();
             for (BackgroundJob job : backgroundJobs) {
                 if (job.process.isAlive()) {
-                    System.out.printf("[%d]+  %-24s%s &%n", job.jobId, "Running", job.command);
+                    activeJobs.add(job);
                 }
+            }
+            int n = activeJobs.size();
+            for (int i = 0; i < n; i++) {
+                BackgroundJob job = activeJobs.get(i);
+                char marker = ' ';
+                if (i == n - 1) {
+                    marker = '+';
+                } else if (i == n - 2) {
+                    marker = '-';
+                }
+                System.out.printf("[%d]%c  %-24s%s &%n", job.jobId, marker, "Running", job.command);
             }
         }
 
