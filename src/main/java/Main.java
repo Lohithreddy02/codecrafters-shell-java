@@ -28,7 +28,13 @@ public class Main {
             else if (input.startsWith("cd ")) {
                 String path = input.substring(3);
 
-                File newDir = new File(path);
+                File newDir;
+
+                if (path.startsWith("/")) {
+                    newDir = new File(path);
+                } else {
+                    newDir = new File(currentDirectory, path);
+                }
 
                 if (newDir.exists() && newDir.isDirectory()) {
                     currentDirectory = newDir.getCanonicalFile();
@@ -103,3 +109,4 @@ public class Main {
         scanner.close();
     }
 }
+
