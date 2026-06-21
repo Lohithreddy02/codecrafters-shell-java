@@ -266,7 +266,11 @@ while (true) {
             }
         }
         else if (command.equals("jobs")) {
-            // Empty implementation for now
+            for (BackgroundJob job : backgroundJobs) {
+                if (job.process.isAlive()) {
+                    System.out.printf("[%d]+  %-24s%s &%n", job.jobId, "Running", job.command);
+                }
+            }
         }
 
         else if (command.equals("type")) {
