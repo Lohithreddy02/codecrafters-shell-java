@@ -181,25 +181,25 @@ public class Main {
             else {
                 File executable = findExecutable(command);
 
-                if (executable != null) {
+           if (executable != null) {
 
-                    List<String> processArgs = new ArrayList<>();
-                    processArgs.add(executable.getAbsolutePath());
+    List<String> processArgs = new ArrayList<>();
+    processArgs.add(command);
 
-                    for (int i = 1; i < parts.size(); i++) {
-                        processArgs.add(parts.get(i));
-                    }
+    for (int i = 1; i < parts.size(); i++) {
+        processArgs.add(parts.get(i));
+    }
 
-                    ProcessBuilder pb = new ProcessBuilder(processArgs);
-                    pb.directory(currentDirectory);
-                    pb.inheritIO();
+    ProcessBuilder pb = new ProcessBuilder(processArgs);
+    pb.directory(currentDirectory);
+    pb.inheritIO();
 
-                    Process process = pb.start();
-                    process.waitFor();
+    Process process = pb.start();
+    process.waitFor();
 
-                } else {
-                    System.out.println(command + ": command not found");
-                }
+} else {
+    System.out.println(command + ": command not found");
+}
             }
         }
 
