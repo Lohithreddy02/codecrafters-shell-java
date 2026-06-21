@@ -23,13 +23,30 @@ public class Main {
                 }
             }
             else if (inDoubleQuote) {
-                if (ch == '"') {
+
+                if (ch == '\\') {
+                    if (i + 1 < input.length()) {
+                        char next = input.charAt(i + 1);
+
+                        if (next == '"' || next == '\\') {
+                            current.append(next);
+                            i++;
+                        } else {
+                            current.append('\\');
+                        }
+                    } else {
+                        current.append('\\');
+                    }
+                }
+                else if (ch == '"') {
                     inDoubleQuote = false;
-                } else {
+                }
+                else {
                     current.append(ch);
                 }
             }
             else {
+
                 if (ch == '\'') {
                     inSingleQuote = true;
                 }
