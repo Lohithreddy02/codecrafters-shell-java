@@ -266,23 +266,30 @@ while (true) {
             }
         }
         else if (command.equals("jobs")) {
-            List<BackgroundJob> activeJobs = new ArrayList<>();
+            List<BackgroundJob> jobsToDisplay = new ArrayList<>();
+            List<BackgroundJob> toRemove = new ArrayList<>();
             for (BackgroundJob job : backgroundJobs) {
-                if (job.process.isAlive()) {
-                    activeJobs.add(job);
+                jobsToDisplay.add(job);
+                if (!job.process.isAlive()) {
+                    toRemove.add(job);
                 }
             }
-            int n = activeJobs.size();
+            int n = jobsToDisplay.size();
             for (int i = 0; i < n; i++) {
-                BackgroundJob job = activeJobs.get(i);
+                BackgroundJob job = jobsToDisplay.get(i);
                 char marker = ' ';
                 if (i == n - 1) {
                     marker = '+';
                 } else if (i == n - 2) {
                     marker = '-';
                 }
-                System.out.printf("[%d]%c  %-24s%s &%n", job.jobId, marker, "Running", job.command);
+                if (job.process.isAlive()) {
+                    System.out.printf("[%d]%c  %-24s%s &%n", job.jobId, marker, "Running", job.command);
+                } else {
+                    System.out.printf("[%d]%c  %-24s%s%n", job.jobId, marker, "Done", job.command);
+                }
             }
+            backgroundJobs.removeAll(toRemove);
         }
 
         else if (command.equals("type")) {
