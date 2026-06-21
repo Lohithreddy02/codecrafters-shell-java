@@ -1,5 +1,6 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.Arrays;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -47,7 +48,33 @@ public class Main {
                 }
             }
             else {
-                System.out.println(input + ": command not found");
+                String[] parts = input.split(" ");
+                String command = parts[0];
+
+                String pathEnv = System.getenv("PATH");
+                String[] paths = pathEnv.split(File.pathSeparator);
+
+                File executable = null;
+
+                for (String path : paths) {
+                    File file = new File(path, command);
+
+                    if (file.exists() && file.isFile() && file.canExecute()) {
+                        executable = file;
+                        break;
+                    }
+                }
+
+                if (executable != null) {
+                    ProcessBuilder pb = new ProcessBuilder(Arrays.asList(parts));
+                    pb.command(Arrays.asList(parts));
+                    pb.inheritIO();
+
+                    Process process = pb.start();
+                    process.waitFor();
+                } else {
+                    System.out.println(command + ": command not found");
+                }
             }
         }
 
