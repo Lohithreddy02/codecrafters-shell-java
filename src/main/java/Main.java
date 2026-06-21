@@ -260,6 +260,59 @@ public class Main {
         return null;
     }
 
+    private static boolean isBuiltIn(String command) {
+        return command.equals("echo") ||
+               command.equals("exit") ||
+               command.equals("type") ||
+               command.equals("pwd") ||
+               command.equals("cd") ||
+               command.equals("jobs");
+    }
+
+    private static void executeBuiltIn(List<String> cleanParts, File currentDirectory) {
+        String command = cleanParts.get(0);
+        if (command.equals("echo")) {
+            StringBuilder output = new StringBuilder();
+            for (int i = 1; i < cleanParts.size(); i++) {
+                if (i > 1) {
+                    output.append(" ");
+                }
+                output.append(cleanParts.get(i));
+            }
+            System.out.println(output);
+        }
+        else if (command.equals("pwd")) {
+            try {
+                System.out.println(currentDirectory.getCanonicalPath());
+            } catch (Exception e) {
+                System.err.println(e.getMessage());
+            }
+        }
+        else if (command.equals("type")) {
+            if (cleanParts.size() < 2) {
+                return;
+            }
+            String cmd = cleanParts.get(1);
+            if (cmd.equals("echo") ||
+                cmd.equals("exit") ||
+                cmd.equals("type") ||
+                cmd.equals("pwd") ||
+                cmd.equals("cd") ||
+                cmd.equals("jobs")) {
+                System.out.println(cmd + " is a shell builtin");
+            }
+            else {
+                File executable = findExecutable(cmd);
+                if (executable != null) {
+                    System.out.println(cmd + " is " + executable.getAbsolutePath());
+                }
+                else {
+                    System.out.println(cmd + ": not found");
+                }
+            }
+        }
+    }
+
     private static void reapBackgroundJobs() {
         List<BackgroundJob> toRemove = new ArrayList<>();
         int n = backgroundJobs.size();
@@ -280,6 +333,18 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("-c")) {
+            List<String> cleanParts = new ArrayList<>();
+            for (int i = 1; i < args.length; i++) {
+                cleanParts.add(args[i]);
+            }
+            if (!cleanParts.isEmpty()) {
+                File currentDirectory = new File(System.getProperty("user.dir"));
+                executeBuiltIn(cleanParts, currentDirectory);
+            }
+            System.exit(0);
+        }
+
         Scanner scanner = new Scanner(System.in);
 
         File currentDirectory = new File(System.getProperty("user.dir"));
@@ -515,20 +580,35 @@ public class Main {
             for (int i = 0; i < executions.size(); i++) {
                 CommandExecution ce = executions.get(i);
                 String command = ce.cleanParts.get(0);
-                File executable = findExecutable(command);
-                if (executable == null) {
-                    System.out.println(command + ": command not found");
-                    allFound = false;
-                    break;
+
+                ProcessBuilder pb;
+                if (isBuiltIn(command)) {
+                    List<String> processArgs = new ArrayList<>();
+                    processArgs.add(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
+                    processArgs.add("--enable-preview");
+                    processArgs.add("-cp");
+                    processArgs.add(System.getProperty("java.class.path"));
+                    processArgs.add("Main");
+                    processArgs.add("-c");
+                    for (String part : ce.cleanParts) {
+                        processArgs.add(part);
+                    }
+                    pb = new ProcessBuilder(processArgs);
+                } else {
+                    File executable = findExecutable(command);
+                    if (executable == null) {
+                        System.out.println(command + ": command not found");
+                        allFound = false;
+                        break;
+                    }
+                    List<String> processArgs = new ArrayList<>();
+                    processArgs.add(executable.getAbsolutePath());
+                    for (int j = 1; j < ce.cleanParts.size(); j++) {
+                        processArgs.add(ce.cleanParts.get(j));
+                    }
+                    pb = new ProcessBuilder(processArgs);
                 }
 
-                List<String> processArgs = new ArrayList<>();
-                processArgs.add(executable.getAbsolutePath());
-                for (int j = 1; j < ce.cleanParts.size(); j++) {
-                    processArgs.add(ce.cleanParts.get(j));
-                }
-
-                ProcessBuilder pb = new ProcessBuilder(processArgs);
                 pb.directory(currentDirectory);
 
                 // Configure stderr redirection
