@@ -22,7 +22,23 @@ public class Main {
     }
 
     private static final List<BackgroundJob> backgroundJobs = new ArrayList<>();
-    private static int nextJobId = 1;
+
+    private static int getNextJobId() {
+        int id = 1;
+        while (true) {
+            boolean found = false;
+            for (BackgroundJob job : backgroundJobs) {
+                if (job.jobId == id) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return id;
+            }
+            id++;
+        }
+    }
 
     private static List<String> parseArguments(String input) {
         List<String> args = new ArrayList<>();
@@ -462,7 +478,7 @@ public class Main {
 
                         Process process = pb.start();
                         if (isBackground) {
-                            int jobId = nextJobId++;
+                            int jobId = getNextJobId();
                             long pid = process.pid();
                             System.out.println("[" + jobId + "] " + pid);
                             String cmdString = String.join(" ", ce.cleanParts);
@@ -548,7 +564,7 @@ public class Main {
                     Process lastProcess = processes.get(processes.size() - 1);
 
                     if (isBackground) {
-                        int jobId = nextJobId++;
+                        int jobId = getNextJobId();
                         long pid = lastProcess.pid();
                         System.out.println("[" + jobId + "] " + pid);
                         List<String> origSegments = new ArrayList<>();
