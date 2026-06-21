@@ -1,6 +1,5 @@
 import java.util.Scanner;
 import java.io.File;
-import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,13 +10,16 @@ public class Main {
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
 
-            if (ch == '\'') {
+            if (ch == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
-            } else if (Character.isWhitespace(ch) && !inSingleQuote) {
+            } else if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+            } else if (Character.isWhitespace(ch) && !inSingleQuote && !inDoubleQuote) {
                 if (current.length() > 0) {
                     args.add(current.toString());
                     current.setLength(0);
@@ -60,7 +62,9 @@ public class Main {
                 StringBuilder output = new StringBuilder();
 
                 for (int i = 1; i < parts.size(); i++) {
-                    if (i > 1) output.append(" ");
+                    if (i > 1) {
+                        output.append(" ");
+                    }
                     output.append(parts.get(i));
                 }
 
@@ -72,10 +76,11 @@ public class Main {
             }
 
             else if (command.equals("cd")) {
-                if (parts.size() < 2) continue;
+                if (parts.size() < 2) {
+                    continue;
+                }
 
                 String path = parts.get(1);
-
                 File newDir;
 
                 if (path.equals("~")) {
@@ -94,7 +99,9 @@ public class Main {
             }
 
             else if (command.equals("type")) {
-                if (parts.size() < 2) continue;
+                if (parts.size() < 2) {
+                    continue;
+                }
 
                 String cmd = parts.get(1);
 
