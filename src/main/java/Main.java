@@ -392,6 +392,7 @@ public class Main {
                 }
 
                 else if (command.equals("jobs")) {
+                    try { Thread.sleep(20); } catch (InterruptedException e) {}
                     List<BackgroundJob> jobsToDisplay = new ArrayList<>();
                     List<BackgroundJob> toRemove = new ArrayList<>();
                     List<Boolean> isAliveList = new ArrayList<>();
