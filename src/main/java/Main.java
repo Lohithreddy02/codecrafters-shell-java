@@ -7,6 +7,23 @@ import java.util.List;
 
 public class Main {
 
+    static class BackgroundJob {
+        int jobId;
+        long pid;
+        String command;
+        Process process;
+
+        BackgroundJob(int jobId, long pid, String command, Process process) {
+            this.jobId = jobId;
+            this.pid = pid;
+            this.command = command;
+            this.process = process;
+        }
+    }
+
+    private static final List<BackgroundJob> backgroundJobs = new ArrayList<>();
+    private static int nextJobId = 1;
+
     private static List<String> parseArguments(String input) {
         List<String> args = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -151,6 +168,12 @@ while (true) {
         } else {
             cleanParts.add(part);
         }
+    }
+
+    boolean isBackground = false;
+    if (!cleanParts.isEmpty() && cleanParts.get(cleanParts.size() - 1).equals("&")) {
+        isBackground = true;
+        cleanParts.remove(cleanParts.size() - 1);
     }
 
     if (cleanParts.isEmpty()) {
@@ -319,7 +342,15 @@ while (true) {
                 pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
                 Process process = pb.start();
-                process.waitFor();
+                if (isBackground) {
+                    int jobId = nextJobId++;
+                    long pid = process.pid();
+                    System.out.println("[" + jobId + "] " + pid);
+                    String cmdString = String.join(" ", cleanParts);
+                    backgroundJobs.add(new BackgroundJob(jobId, pid, cmdString, process));
+                } else {
+                    process.waitFor();
+                }
 
             } else {
                 System.out.println(
