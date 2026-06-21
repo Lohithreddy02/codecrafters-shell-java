@@ -97,8 +97,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         File currentDirectory = new File(System.getProperty("user.dir"));
-
-        while (true) {
+while (true) {
     System.out.print("$ ");
 
     String input = scanner.nextLine();
@@ -109,36 +108,89 @@ public class Main {
         continue;
     }
 
-    String redirectFile = null;
-    int redirectIndex = -1;
+    List<String> cleanParts = new ArrayList<>();
+    String stdoutRedirectFile = null;
+    boolean stdoutAppend = false;
+    String stderrRedirectFile = null;
+    boolean stderrAppend = false;
 
     for (int i = 0; i < parts.size(); i++) {
-        if (parts.get(i).equals(">") || parts.get(i).equals("1>")) {
-            redirectIndex = i;
+        String part = parts.get(i);
+        if (part.equals(">") || part.equals("1>")) {
             if (i + 1 < parts.size()) {
-                redirectFile = parts.get(i + 1);
+                stdoutRedirectFile = parts.get(i + 1);
+                stdoutAppend = false;
+                i++;
+            } else {
+                cleanParts.add(part);
             }
-            break;
+        } else if (part.equals(">>") || part.equals("1>>")) {
+            if (i + 1 < parts.size()) {
+                stdoutRedirectFile = parts.get(i + 1);
+                stdoutAppend = true;
+                i++;
+            } else {
+                cleanParts.add(part);
+            }
+        } else if (part.equals("2>")) {
+            if (i + 1 < parts.size()) {
+                stderrRedirectFile = parts.get(i + 1);
+                stderrAppend = false;
+                i++;
+            } else {
+                cleanParts.add(part);
+            }
+        } else if (part.equals("2>>")) {
+            if (i + 1 < parts.size()) {
+                stderrRedirectFile = parts.get(i + 1);
+                stderrAppend = true;
+                i++;
+            } else {
+                cleanParts.add(part);
+            }
+        } else {
+            cleanParts.add(part);
         }
     }
 
-    if (redirectIndex != -1) {
-        parts = new ArrayList<>(parts.subList(0, redirectIndex));
+    if (cleanParts.isEmpty()) {
+        continue;
+    }
+
+    File stdoutFileObj = null;
+    if (stdoutRedirectFile != null) {
+        File f = new File(stdoutRedirectFile);
+        if (!f.isAbsolute()) {
+            f = new File(currentDirectory, stdoutRedirectFile);
+        }
+        stdoutFileObj = f;
+    }
+
+    File stderrFileObj = null;
+    if (stderrRedirectFile != null) {
+        File f = new File(stderrRedirectFile);
+        if (!f.isAbsolute()) {
+            f = new File(currentDirectory, stderrRedirectFile);
+        }
+        stderrFileObj = f;
     }
 
     PrintStream originalOut = System.out;
-
-    if (redirectFile != null) {
-        System.setOut(
-            new PrintStream(
-                new FileOutputStream(redirectFile, false)
-            )
-        );
-    }
+    PrintStream originalErr = System.err;
+    PrintStream stdoutPs = null;
+    PrintStream stderrPs = null;
 
     try {
+        if (stdoutFileObj != null) {
+            stdoutPs = new PrintStream(new FileOutputStream(stdoutFileObj, stdoutAppend));
+            System.setOut(stdoutPs);
+        }
+        if (stderrFileObj != null) {
+            stderrPs = new PrintStream(new FileOutputStream(stderrFileObj, stderrAppend));
+            System.setErr(stderrPs);
+        }
 
-        String command = parts.get(0);
+        String command = cleanParts.get(0);
 
         if (command.equals("exit")) {
             break;
@@ -148,11 +200,11 @@ public class Main {
 
             StringBuilder output = new StringBuilder();
 
-            for (int i = 1; i < parts.size(); i++) {
+            for (int i = 1; i < cleanParts.size(); i++) {
                 if (i > 1) {
                     output.append(" ");
                 }
-                output.append(parts.get(i));
+                output.append(cleanParts.get(i));
             }
 
             System.out.println(output);
@@ -164,11 +216,11 @@ public class Main {
 
         else if (command.equals("cd")) {
 
-            if (parts.size() < 2) {
+            if (cleanParts.size() < 2) {
                 continue;
             }
 
-            String path = parts.get(1);
+            String path = cleanParts.get(1);
 
             File newDir;
 
@@ -193,11 +245,11 @@ public class Main {
 
         else if (command.equals("type")) {
 
-            if (parts.size() < 2) {
+            if (cleanParts.size() < 2) {
                 continue;
             }
 
-            String cmd = parts.get(1);
+            String cmd = cleanParts.get(1);
 
             if (cmd.equals("echo") ||
                 cmd.equals("exit") ||
@@ -231,8 +283,8 @@ public class Main {
                 List<String> processArgs = new ArrayList<>();
                 processArgs.add(command);
 
-                for (int i = 1; i < parts.size(); i++) {
-                    processArgs.add(parts.get(i));
+                for (int i = 1; i < cleanParts.size(); i++) {
+                    processArgs.add(cleanParts.get(i));
                 }
 
                 ProcessBuilder pb =
@@ -240,17 +292,27 @@ public class Main {
 
                 pb.directory(currentDirectory);
 
-                if (redirectFile != null) {
-                    pb.redirectOutput(
-                        new File(redirectFile)
-                    );
-                    pb.redirectError(
-                        ProcessBuilder.Redirect.INHERIT
-                    );
+                if (stdoutFileObj != null) {
+                    if (stdoutAppend) {
+                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(stdoutFileObj));
+                    } else {
+                        pb.redirectOutput(ProcessBuilder.Redirect.to(stdoutFileObj));
+                    }
+                } else {
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
-                else {
-                    pb.inheritIO();
+
+                if (stderrFileObj != null) {
+                    if (stderrAppend) {
+                        pb.redirectError(ProcessBuilder.Redirect.appendTo(stderrFileObj));
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.to(stderrFileObj));
+                    }
+                } else {
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 }
+
+                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
                 Process process = pb.start();
                 process.waitFor();
@@ -262,12 +324,17 @@ public class Main {
             }
         }
 
+    } catch (Exception e) {
+        originalErr.println(e.getMessage());
     } finally {
-
-        if (redirectFile != null) {
-            System.out.flush();
-            System.setOut(originalOut);
+        if (stdoutPs != null) {
+            stdoutPs.close();
         }
+        if (stderrPs != null) {
+            stderrPs.close();
+        }
+        System.setOut(originalOut);
+        System.setErr(originalErr);
     }
 }
 
