@@ -242,6 +242,9 @@ while (true) {
                 );
             }
         }
+        else if (command.equals("jobs")) {
+            // Empty implementation for now
+        }
 
         else if (command.equals("type")) {
 
@@ -255,7 +258,8 @@ while (true) {
                 cmd.equals("exit") ||
                 cmd.equals("type") ||
                 cmd.equals("pwd") ||
-                cmd.equals("cd")) {
+                cmd.equals("cd") ||
+                cmd.equals("jobs")) {
 
                 System.out.println(cmd + " is a shell builtin");
             }
